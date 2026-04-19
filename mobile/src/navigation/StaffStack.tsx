@@ -7,21 +7,19 @@ import GestionMenuScreen from '../screens/kitchen/GestionMenuScreen';
 import EstadisticasScreen from '../screens/kitchen/EstadisticasScreen';
 import StaffPerfilScreen from '../screens/kitchen/StaffPerfilScreen';
 
-const Stack = createNativeStackNavigator<StaffStackParamList>();
+const Stack = createNativeStackNavigator();
+
 
 export default function StaffStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        gestureEnabled: false, // ✅ BLOQUEA gestos de regreso
+      }}
+    >
       <Stack.Screen name="StaffHome" component={StaffHomeScreen} />
-      <Stack.Screen 
-        name="KDS" 
-        component={KDSScreen}
-        options={{ 
-          // Para KDS: sin animación de entrada, para que se vea inmediato
-          animation: 'none',
-          // Nota: La orientación horizontal se maneja dentro de KDSScreen con expo-screen-orientation
-        }} 
-      />
+      <Stack.Screen name="KDS" component={KDSScreen} />
       <Stack.Screen name="GestionMenu" component={GestionMenuScreen} />
       <Stack.Screen name="Estadisticas" component={EstadisticasScreen} />
       <Stack.Screen name="StaffPerfil" component={StaffPerfilScreen} />

@@ -13,6 +13,8 @@ export type StudentStackParamList = {
   Carrito: undefined;
   Checkout: { total: number };
   Seguimiento: { orderId: string };
+  Promociones: undefined;
+  Historial: undefined;
 };
 
 // 👨‍🍳 Staff

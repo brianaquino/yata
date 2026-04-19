@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+
 // 🎨 COLORES (consistente con el resto de la app)
 const COLORS = {
   primary: '#630ED4',
@@ -52,6 +53,8 @@ export default function StaffHomeScreen() {
   const handleGoToAnalytics = () => navigation.navigate('Estadisticas');
   const handleGoToProfile = () => navigation.navigate('StaffPerfil');
   const handleOpenKDS = () => navigation.navigate('KDS');
+  
+  
 
   return (
     <SafeAreaView style={styles.container}>

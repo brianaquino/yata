@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 
 // 🎨 COLORES (consistente con SplashScreen y LoginPersonal)
 const COLORS = {
@@ -54,7 +55,8 @@ const MOCK_ACTIVE_ORDER: ActiveOrder | null = null;/*{
   message: 'Tu pedido está siendo preparado con esmero.',
 };
 */
-export default function HomeScreen({ navigation }: any) {
+export default function HomeScreen() {
+  const navigation = useNavigation<any>();
   
   // 🔄 En producción: const activeOrder = useOrderStore(state => state.activeOrder);
   const activeOrder = MOCK_ACTIVE_ORDER;
@@ -65,15 +67,17 @@ export default function HomeScreen({ navigation }: any) {
 
   const handleGoToMenu = () => {
     console.log('🍽️ Navegar a Menú');
-    // navigation.navigate('MenuScreen');
+    navigation.navigate('Menu'); // 👈 El nombre debe coincidir EXACTAMENTE con StudentTabs.tsx
   };
 
   const handleGoToPromos = () => {
     console.log('🎟️ Ver promociones');
+    navigation.navigate('Promociones');
   };
 
   const handleGoToHistory = () => {
     console.log('📜 Ver historial');
+    navigation.navigate('Historial');
   };
 
   const renderActiveOrderCard = () => {
@@ -118,25 +122,24 @@ export default function HomeScreen({ navigation }: any) {
   };
 
   const renderEmptyOrderState = () => (
-    <TouchableOpacity 
-      style={styles.emptyOrderCard}
-      onPress={handleGoToMenu}
-      activeOpacity={0.8}
+  <TouchableOpacity 
+    style={styles.emptyOrderCard}
+    onPress={handleGoToMenu} // ✅ Ahora sí apunta a la función correcta
+    activeOpacity={0.8}
+  >
+    <Text style={styles.emptyOrderTitle}>¿Tienes hambre?</Text>
+    <Text style={styles.emptyOrderSubtitle}>Haz tu primer pedido del día</Text>
+    <LinearGradient
+      colors={[COLORS.primary, COLORS.primaryContainer]}
+      style={styles.emptyOrderButton}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
     >
-      <Text style={styles.emptyOrderTitle}>¿Tienes hambre?</Text>
-      <Text style={styles.emptyOrderSubtitle}>Haz tu primer pedido del día</Text>
-      <LinearGradient
-        colors={[COLORS.primary, COLORS.primaryContainer]}
-        style={styles.emptyOrderButton}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <Text style={styles.emptyOrderButtonText}>Ver menú</Text>
-        <MaterialCommunityIcons name="arrow-right" size={16} color={COLORS.onPrimary} />
-      </LinearGradient>
-    </TouchableOpacity>
-  );
-
+      <Text style={styles.emptyOrderButtonText}>Ver menú</Text>
+      <MaterialCommunityIcons name="arrow-right" size={16} color={COLORS.onPrimary} />
+    </LinearGradient>
+  </TouchableOpacity>
+);
   return (
     <SafeAreaView style={styles.container}>
       
@@ -199,28 +202,28 @@ export default function HomeScreen({ navigation }: any) {
             </TouchableOpacity>
 
             {/* Card 2: Promociones */}
-            <TouchableOpacity 
-              style={styles.bentoCardSmall}
-              onPress={handleGoToPromos}
-              activeOpacity={0.9}
-            >
-              <View style={styles.bentoIconContainerPrimary}>
-                <MaterialCommunityIcons name="ticket-percent" size={20} color={COLORS.primary} />
-              </View>
-              <Text style={styles.bentoLabel}>Promociones</Text>
-            </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.bentoCardSmall}
+            onPress={() => navigation.navigate('Promociones')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.bentoIconContainerPrimary}>
+              <MaterialCommunityIcons name="ticket-percent" size={20} color={COLORS.primary} />
+            </View>
+            <Text style={styles.bentoLabel}>Promociones</Text>
+          </TouchableOpacity>
 
-            {/* Card 3: Historial */}
-            <TouchableOpacity 
-              style={styles.bentoCardSmall}
-              onPress={handleGoToHistory}
-              activeOpacity={0.9}
-            >
-              <View style={styles.bentoIconContainer}>
-                <MaterialCommunityIcons name="history" size={20} color={COLORS.onSurface} />
-              </View>
-              <Text style={styles.bentoLabel}>Historial</Text>
-            </TouchableOpacity>
+          {/* Card 3: Historial */}
+          <TouchableOpacity 
+            style={styles.bentoCardSmall}
+            onPress={() => navigation.navigate('Historial')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.bentoIconContainer}>
+              <MaterialCommunityIcons name="history" size={20} color={COLORS.onSurface} />
+            </View>
+            <Text style={styles.bentoLabel}>Historial</Text>
+          </TouchableOpacity>
           </View>
         </View>
 
