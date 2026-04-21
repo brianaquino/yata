@@ -75,10 +75,6 @@ export default function HomeScreen() {
     navigation.navigate('Promociones');
   };
 
-  const handleGoToHistory = () => {
-    console.log('📜 Ver historial');
-    navigation.navigate('Historial');
-  };
 
   const renderActiveOrderCard = () => {
     if (!activeOrder) return null;
@@ -213,17 +209,6 @@ export default function HomeScreen() {
             <Text style={styles.bentoLabel}>Promociones</Text>
           </TouchableOpacity>
 
-          {/* Card 3: Historial */}
-          <TouchableOpacity 
-            style={styles.bentoCardSmall}
-            onPress={() => navigation.navigate('Historial')}
-            activeOpacity={0.9}
-          >
-            <View style={styles.bentoIconContainer}>
-              <MaterialCommunityIcons name="history" size={20} color={COLORS.onSurface} />
-            </View>
-            <Text style={styles.bentoLabel}>Historial</Text>
-          </TouchableOpacity>
           </View>
         </View>
 

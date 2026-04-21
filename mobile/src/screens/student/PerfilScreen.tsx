@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native'; 
+import { Modal} from 'react-native';
+
 
 // 🎨 COLORES (consistente con el resto de la app)
 const COLORS = {
@@ -74,9 +76,11 @@ const ORDER_HISTORY: OrderHistoryItem[] = [
 ];
 
 export default function PerfilScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const [user, setUser] = useState<UserProfile>(MOCK_USER);
   const [pushEnabled, setPushEnabled] = useState(user.pushNotifications);
+  const [selectedPayment, setSelectedPayment] = useState<'efectivo' | 'tarjeta'>('efectivo');
+  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
 
   // 🔧 HANDLERS
   const handleNotification = () => {
@@ -92,9 +96,18 @@ export default function PerfilScreen() {
     );
   };
 
+  // ✅ ACTUALIZA tu función existente:
   const handlePaymentMethod = () => {
-    console.log('💳 Cambiar método de pago predeterminado');
-    // TODO: Navegar a pantalla de selección o mostrar modal
+    // En lugar de console.log, abre el modal
+    setPaymentModalVisible(true);
+  };
+
+  // ✅ Nueva función para seleccionar método (llamada desde el modal)
+  const handleSelectPayment = (method: 'efectivo' | 'tarjeta') => {
+    setSelectedPayment(method);
+    setPaymentModalVisible(false);
+    console.log(`💳 Pago predeterminado: ${method}`);
+    // TODO: useAuthStore.getState().updatePaymentMethod(method)
   };
 
   const handleToggleNotifications = (value: boolean) => {
@@ -104,8 +117,7 @@ export default function PerfilScreen() {
   };
 
   const handleViewAllOrders = () => {
-    console.log('📜 Ver todo el historial de pedidos');
-    // TODO: Navegar a pantalla de historial completo
+    navigation.navigate('Historial'); 
   };
 
   const handleSupport = () => {
@@ -239,19 +251,24 @@ export default function PerfilScreen() {
           
           <View style={styles.preferencesGrid}>
             {/* Método de pago */}
+            {/* Sección: Método de pago predeterminado */}
             <TouchableOpacity
-              style={styles.preferenceCard}
-              onPress={handlePaymentMethod}
+              style={styles.profileOptionCard}
+              onPress={handlePaymentMethod} // ✅ Ahora abre el modal
               activeOpacity={0.8}
             >
-              <View style={styles.preferenceContent}>
-                <View style={[styles.preferenceIcon, { backgroundColor: `${COLORS.secondary}1A` }]}>
-                  <MaterialCommunityIcons name="credit-card" size={20} color={COLORS.secondary} />
-                </View>
-                <View style={styles.preferenceText}>
-                  <Text style={styles.preferenceTitle}>Pago predeterminado</Text>
-                  <Text style={styles.preferenceValue}>{user.defaultPaymentMethod === 'efectivo' ? 'Efectivo' : 'Tarjeta'}</Text>
-                </View>
+              <View style={styles.profileOptionIcon}>
+                <MaterialCommunityIcons
+                  name={selectedPayment === 'tarjeta' ? 'credit-card' : 'cash'}
+                  size={22}
+                  color={COLORS.primary}
+                />
+              </View>
+              <View style={styles.profileOptionContent}>
+                <Text style={styles.profileOptionTitle}>Método de pago predeterminado</Text>
+                <Text style={styles.profileOptionSubtitle}>
+                  {selectedPayment === 'tarjeta' ? 'Tarjeta (sin contacto)' : 'Efectivo al recoger'}
+                </Text>
               </View>
               <MaterialCommunityIcons name="chevron-right" size={20} color={COLORS.onSurfaceVariant} />
             </TouchableOpacity>
@@ -346,10 +363,61 @@ export default function PerfilScreen() {
           <Text style={styles.navLabelActive}>Perfil</Text>
         </TouchableOpacity>
       </View>
+            {/* 💳 MODAL: Seleccionar método de pago */}
+      <Modal
+        visible={paymentModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPaymentModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setPaymentModalVisible(false)}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Selecciona método de pago</Text>
+
+            {/* Opción: Efectivo */}
+            <TouchableOpacity
+              style={[styles.paymentOption, selectedPayment === 'efectivo' && styles.paymentOptionSelected]}
+              onPress={() => handleSelectPayment('efectivo')}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="cash" size={24} color={selectedPayment === 'efectivo' ? COLORS.primary : COLORS.onSurface} />
+              <View style={styles.paymentOptionText}>
+                <Text style={styles.paymentOptionTitle}>Efectivo</Text>
+                <Text style={styles.paymentOptionDesc}>Paga al recoger tu pedido</Text>
+              </View>
+              {selectedPayment === 'efectivo' && <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.primary} />}
+            </TouchableOpacity>
+
+            {/* Opción: Tarjeta */}
+            <TouchableOpacity
+              style={[styles.paymentOption, selectedPayment === 'tarjeta' && styles.paymentOptionSelected]}
+              onPress={() => handleSelectPayment('tarjeta')}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="credit-card" size={24} color={selectedPayment === 'tarjeta' ? COLORS.primary : COLORS.onSurface} />
+              <View style={styles.paymentOptionText}>
+                <Text style={styles.paymentOptionTitle}>Tarjeta</Text>
+                <Text style={styles.paymentOptionDesc}>Visa, Mastercard o débito</Text>
+              </View>
+              {selectedPayment === 'tarjeta' && <MaterialCommunityIcons name="check-circle" size={20} color={COLORS.primary} />}
+            </TouchableOpacity>
+
+            {/* Botón cancelar */}
+            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setPaymentModalVisible(false)}>
+              <Text style={styles.modalCloseText}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
     </SafeAreaView>
   );
 }
+
 
 // 🎨 ESTILOS
 const styles = StyleSheet.create({
@@ -656,5 +724,97 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: COLORS.primary,
     marginTop: 4,
+  },
+    profileOptionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: COLORS.onSurface,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  profileOptionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: `${COLORS.primary}1A`,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  profileOptionContent: { flex: 1 },
+  profileOptionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+    marginBottom: 2,
+  },
+  profileOptionSubtitle: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+  },
+    /* 💳 Modal de pago */
+  modalOverlay: { 
+    flex: 1, 
+    backgroundColor: 'rgba(0,0,0,0.4)', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 24 
+  },
+  modalContent: { 
+    backgroundColor: COLORS.surface, 
+    borderRadius: 20, 
+    padding: 24, 
+    width: '100%', 
+    maxWidth: 320, 
+    gap: 16 
+  },
+  modalTitle: { 
+    fontSize: 18, 
+    fontWeight: '700', 
+    color: COLORS.onSurface, 
+    textAlign: 'center', 
+    marginBottom: 8 
+  },
+  paymentOption: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: COLORS.surfaceContainerLow, 
+    borderRadius: 14, 
+    padding: 16, 
+    gap: 12, 
+    borderWidth: 1, 
+    borderColor: COLORS.outlineVariant 
+  },
+  paymentOptionSelected: { 
+    backgroundColor: `${COLORS.primary}0D`, 
+    borderColor: COLORS.primary 
+  },
+  paymentOptionText: { flex: 1 },
+  paymentOptionTitle: { 
+    fontSize: 15, 
+    fontWeight: '600', 
+    color: COLORS.onSurface 
+  },
+  paymentOptionDesc: { 
+    fontSize: 13, 
+    color: COLORS.onSurfaceVariant 
+  },
+  modalCloseButton: { 
+    marginTop: 8, 
+    paddingVertical: 12, 
+    alignItems: 'center', 
+    borderRadius: 12, 
+    backgroundColor: COLORS.surfaceContainerHigh 
+  },
+  modalCloseText: { 
+    fontSize: 15, 
+    fontWeight: '600', 
+    color: COLORS.onSurfaceVariant 
   },
 });

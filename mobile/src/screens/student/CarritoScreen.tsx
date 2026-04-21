@@ -1,5 +1,5 @@
 // src/screens/student/CarritoScreen.tsx
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native'; // ✅ IMPORTANTE
+import { useNavigation } from '@react-navigation/native';
+import { useCartStore } from '../../store/useCartStore'; // ✅ IMPORTAR STORE
 
 // 🎨 COLORES
 const COLORS = {
@@ -32,108 +33,102 @@ const COLORS = {
   errorContainer: '#FFDAD6',
 };
 
-// 📦 TIPOS
-interface CartItem {
-  id: string;
-  productId: string;
-  name: string;
-  customization?: string;
-  price: number;
-  image: string;
-  quantity: number;
-}
-
-// 👤 DATOS MOCK
+// 👤 DATOS MOCK (solo para avatar)
 const MOCK_USER = {
   avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDiYbhjc1ns6Gfj8vCeUZPMB6xaUKfR7SnTIWROs4R250zdzJFjxKbOstCxmIxtqfFW-Q68A_0Z8Dd-DxLC_tzZX1xghG89-rDFlTCyvrs4eJXPce03H6nXuYFrECdk7h4Vg7EO4vk8UlNWnOvvGl-jL5NHOY3VojOjIjB4sVBDq874u15B_trXCM-gvuLKLKYiMUFR76UzxXdzuXYwtBH-TqBN4LRbHAt0llbARV5THGqeC82Lb2dDJOYjbBO2i7_Yy9ymlp_-X_k',
 };
-
-const MOCK_CART_ITEMS: CartItem[] = [
-  {
-    id: 'cart-1',
-    productId: '1',
-    name: 'Torta de Lomo',
-    customization: 'Sin cebolla',
-    price: 75.00,
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCLBQBVkVG_A2E0NPs-DqXfHrY4_GJtu0QrGdhRKO6xdGmCZCLWNoKjVHSsLiwxHDShGpXKMS0ckh9RpFuL0p40o5smu0sHnOMKZVpf6YcWT2lS6UUb6wtfXH7U0PIkUl6uZ5qy92gZATpyNWMJF1jXbHQav5qjwc6FLM4EqjiTXPbcH4olFWlac0PP92Ng5f2Qs4dCfzOum2xBCbiQWG8HnZtUTqq_aB-rjlTJl8pLnBt6uTkUaqsTihNgGqYht-IJP_L6Wes9h_k',
-    quantity: 1,
-  },
-];
 
 const SERVICE_FEE = 0.00;
 const ESTIMATED_TIME = '12 - 15 mins';
 
 export default function CarritoScreen() {
-  const navigation = useNavigation<any>(); // ✅ HOOK DE NAVEGACIÓN
-  const [cartItems, setCartItems] = useState<CartItem[]>(MOCK_CART_ITEMS);
-
-  // 🔧 CALCULOS
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const total = subtotal + SERVICE_FEE;
+  const navigation = useNavigation<any>();
+  
+  // 🛒 Zustand selectors
+  const items = useCartStore((state) => state.items);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const clearCart = useCartStore((state) => state.clearCart);
+  const total = useCartStore((state) => state.total());
 
   // 🔧 HANDLERS
   const handleGoBack = () => navigation.goBack();
-
   const handleNotification = () => console.log('🔔 Ver notificaciones');
 
   const handleRemoveItem = (itemId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== itemId));
+    removeItem(itemId);
+    console.log('🗑️ Item eliminado:', itemId);
   };
 
   const handleUpdateQuantity = (itemId: string, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, quantity: newQuantity } : item
-      )
-    );
+    if (newQuantity < 1) {
+      Alert.alert('Eliminar producto', '¿Quieres quitar este producto del carrito?', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Eliminar', style: 'destructive', onPress: () => removeItem(itemId) },
+      ]);
+      return;
+    }
+    updateQuantity(itemId, newQuantity);
   };
 
   const handleProceedToCheckout = () => {
-    if (cartItems.length === 0) {
+    if (items.length === 0) {
       Alert.alert('Carrito vacío', 'Agrega al menos un producto para continuar.');
       return;
     }
     console.log('💳 Navegando a Checkout con total:', total);
-    // ✅ NAVEGACIÓN AL CHECKOUT PASANDO EL TOTAL
     navigation.navigate('Checkout', { total });
   };
 
-  // 🧩 RENDER: Item del carrito
-  const renderCartItem = (item: CartItem) => (
-    <View key={item.id} style={styles.cartItem}>
-      <Image
-        source={{ uri: item.image }}
-        style={styles.itemImage}
-        resizeMode="cover"
-      />
-      <View style={styles.itemContent}>
-        <View style={styles.itemHeader}>
-          <View>
-            <Text style={styles.itemName}>{item.name}</Text>
-            {item.customization && (
-              <Text style={styles.itemCustomization}>{item.customization}</Text>
-            )}
-          </View>
-          <TouchableOpacity style={styles.deleteButton} onPress={() => handleRemoveItem(item.id)}>
-            <MaterialCommunityIcons name="delete-outline" size={20} color={COLORS.error} />
-          </TouchableOpacity>
+  const handleClearCart = () => {
+    Alert.alert('Vaciar carrito', '¿Eliminar todos los productos?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Vaciar', style: 'destructive', onPress: clearCart },
+    ]);
+  };
+
+  // 🧩 RENDER: Item del carrito (Actualizado)
+const renderCartItem = (item: any) => (
+  <View key={item.id} style={styles.cartItem}>
+    <Image source={{ uri: item.image || 'https://via.placeholder.com/96' }} style={styles.itemImage} resizeMode="cover" />
+    <View style={styles.itemContent}>
+      <View style={styles.itemHeader}>
+        <View>
+          <Text style={styles.itemName}>{item.name}</Text>
+          {item.customization && <Text style={styles.itemCustomization}>📝 {item.customization}</Text>}
+          
+          {/* ✅ Desglose de extras */}
+          {item.extras && item.extras.length > 0 && (
+            <View style={styles.extrasRow}>
+              {item.extras.map((extra: string, idx: number) => (
+                <Text key={idx} style={styles.extraTag}>+ {extra}</Text>
+              ))}
+            </View>
+          )}
         </View>
-        <View style={styles.itemFooter}>
-          <Text style={styles.itemPrice}>${item.price.toFixed(2)}</Text>
-          <View style={styles.quantityControl}>
-            <TouchableOpacity style={styles.quantityButton} onPress={() => handleUpdateQuantity(item.id, item.quantity - 1)}>
-              <MaterialCommunityIcons name="minus" size={18} color={COLORS.primary} />
-            </TouchableOpacity>
-            <Text style={styles.quantityValue}>{item.quantity}</Text>
-            <TouchableOpacity style={styles.quantityButton} onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}>
-              <MaterialCommunityIcons name="plus" size={18} color={COLORS.primary} />
-            </TouchableOpacity>
-          </View>
+        <TouchableOpacity style={styles.deleteButton} onPress={() => handleRemoveItem(item.id)}>
+          <MaterialCommunityIcons name="delete-outline" size={20} color={COLORS.error} />
+        </TouchableOpacity>
+      </View>
+      
+      <View style={styles.itemFooter}>
+        <View>
+          <Text style={styles.unitPriceLabel}>${item.price.toFixed(2)} c/u</Text>
+          <Text style={styles.lineTotal}>Línea: ${(item.price * item.quantity).toFixed(2)}</Text>
+        </View>
+        <View style={styles.quantityControl}>
+          <TouchableOpacity style={styles.quantityButton} onPress={() => handleUpdateQuantity(item.id, item.quantity - 1)}>
+            <MaterialCommunityIcons name="minus" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
+          <Text style={styles.quantityValue}>{item.quantity}</Text>
+          <TouchableOpacity style={styles.quantityButton} onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}>
+            <MaterialCommunityIcons name="plus" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
         </View>
       </View>
     </View>
-  );
+  </View>
+);
 
   const renderEmptyCart = () => (
     <View style={styles.emptyCart}>
@@ -158,6 +153,11 @@ export default function CarritoScreen() {
           <Text style={styles.topBarTitle}>Mi Carrito</Text>
         </View>
         <View style={styles.topBarRight}>
+          {items.length > 0 && (
+            <TouchableOpacity style={styles.clearButton} onPress={handleClearCart}>
+              <Text style={styles.clearButtonText}>Vaciar</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.iconButton} onPress={handleNotification}>
             <MaterialCommunityIcons name="bell-outline" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
@@ -167,13 +167,13 @@ export default function CarritoScreen() {
 
       {/* ── CONTENIDO ── */}
       <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollPadding}>
-        {cartItems.length > 0 ? (
-          <View style={styles.cartList}>{cartItems.map(renderCartItem)}</View>
+        {items.length > 0 ? (
+          <View style={styles.cartList}>{items.map(renderCartItem)}</View>
         ) : (
           renderEmptyCart()
         )}
 
-        {cartItems.length > 0 && (
+        {items.length > 0 && (
           <>
             <View style={styles.editorialQuote}>
               <Text style={styles.quoteText}>"El combustible perfecto para tu próxima clase."</Text>
@@ -184,7 +184,7 @@ export default function CarritoScreen() {
               <View style={styles.summaryCard}>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>Subtotal</Text>
-                  <Text style={styles.summaryValue}>${subtotal.toFixed(2)}</Text>
+                  <Text style={styles.summaryValue}>${(total - SERVICE_FEE).toFixed(2)}</Text>
                 </View>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>Cargo por servicio</Text>
@@ -210,17 +210,10 @@ export default function CarritoScreen() {
       </ScrollView>
 
       {/* ── BOTÓN FIJO: CONTINUAR AL PAGO ── */}
-      {cartItems.length > 0 && (
+      {items.length > 0 && (
         <View style={styles.footer}>
-          <TouchableOpacity
-            style={styles.checkoutButton}
-            onPress={handleProceedToCheckout} // ✅ CONECTADO
-            activeOpacity={0.9}
-          >
-            <LinearGradient
-              colors={[COLORS.primary, COLORS.primaryContainer]}
-              style={styles.checkoutGradient}
-            >
+          <TouchableOpacity style={styles.checkoutButton} onPress={handleProceedToCheckout} activeOpacity={0.9}>
+            <LinearGradient colors={[COLORS.primary, COLORS.primaryContainer]} style={styles.checkoutGradient}>
               <Text style={styles.checkoutButtonText}>Continuar al pago</Text>
               <MaterialCommunityIcons name="arrow-right" size={20} color={COLORS.onPrimary} />
             </LinearGradient>
@@ -239,6 +232,8 @@ const styles = StyleSheet.create({
   topBarTitle: { fontSize: 20, fontWeight: '700', color: COLORS.primary, letterSpacing: -0.5 },
   topBarRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  clearButton: { paddingHorizontal: 12, paddingVertical: 6 },
+  clearButtonText: { fontSize: 12, fontWeight: '600', color: COLORS.error },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.surfaceContainer },
   scrollContent: { flex: 1 },
   scrollPadding: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 120 },
@@ -249,12 +244,49 @@ const styles = StyleSheet.create({
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   itemName: { fontSize: 18, fontWeight: '700', color: COLORS.onSurface },
   itemCustomization: { fontSize: 14, color: COLORS.onSurfaceVariant, opacity: 0.8, marginTop: 2 },
+  itemExtras: { fontSize: 12, color: COLORS.primary, marginTop: 2, fontStyle: 'italic' },
   deleteButton: { padding: 4 },
-  itemFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  itemPrice: { fontSize: 18, fontWeight: '500', color: COLORS.primary, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' },
-  quantityControl: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surfaceContainer, borderRadius: 9999, paddingHorizontal: 8, paddingVertical: 4, gap: 16 },
-  quantityButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  quantityValue: { fontSize: 16, fontWeight: '600', color: COLORS.onSurface, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' },
+  itemFooter: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginTop: 8,
+  flexWrap: 'wrap', // ✅ Permite que los elementos bajen si no caben
+  gap: 8, // ✅ Espacio consistente entre elementos
+  }, 
+  itemPrice: {
+  fontSize: 16, // ✅ Ajustado para equilibrar con quantityControl
+  fontWeight: '500',
+  color: COLORS.primary,
+  fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  flexShrink: 1, // ✅ Permite que el precio se comprima si es necesario
+  },  
+  quantityControl: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: COLORS.surfaceContainer,
+  borderRadius: 9999,
+  paddingHorizontal: 4, // ✅ Reducido de 8 a 4 para más espacio
+  paddingVertical: 2,   // ✅ Reducido para altura compacta
+  gap: 12,
+  flexShrink: 0,        // ✅ Evita que se comprima
+  minWidth: 90,         // ✅ Ancho mínimo garantizado
+  },  
+  quantityButton: {
+  width: 28,  // ✅ Ligeramente más pequeño
+  height: 28,
+  borderRadius: 14,
+  alignItems: 'center',
+  justifyContent: 'center',
+  },  
+  quantityValue: {
+  fontSize: 14, // ✅ Ligeramente más pequeño para caber mejor
+  fontWeight: '600',
+  color: COLORS.onSurface,
+  fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  minWidth: 20, // ✅ Espacio mínimo para el número
+  textAlign: 'center',
+  },  
   emptyCart: { alignItems: 'center', justifyContent: 'center', paddingVertical: 64, gap: 16 },
   emptyCartTitle: { fontSize: 18, fontWeight: '700', color: COLORS.onSurface },
   emptyCartSubtitle: { fontSize: 14, color: COLORS.onSurfaceVariant, textAlign: 'center' },
@@ -279,4 +311,16 @@ const styles = StyleSheet.create({
   checkoutButton: { borderRadius: 16, overflow: 'hidden' },
   checkoutGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 24 },
   checkoutButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.onPrimary },
+    extrasRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
+  extraTag: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.primary,
+    backgroundColor: `${COLORS.primary}15`,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  unitPriceLabel: { fontSize: 12, color: COLORS.onSurfaceVariant, marginBottom: 2 },
+  lineTotal: { fontSize: 16, fontWeight: '700', color: COLORS.primary, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' },
 });

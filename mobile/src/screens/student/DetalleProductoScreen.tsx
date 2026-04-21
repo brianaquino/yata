@@ -14,6 +14,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native'; // ✅ IMPORTANTE
+import { useCartStore } from '../../store/useCartStore';
+import { Alert } from 'react-native';
 
 // 🎨 COLORES (consistente con el resto de la app)
 const COLORS = {
@@ -63,6 +65,7 @@ export default function DetalleProductoScreen() {
   const [quantity, setQuantity] = useState(1);
   const [extras, setExtras] = useState<ExtraOption[]>(EXTRAS);
   const [instructions, setInstructions] = useState('');
+  const addItem = useCartStore((state) => state.addItem);
 
   // Calcular precio total dinámico
   const extrasTotal = extras
@@ -84,18 +87,40 @@ export default function DetalleProductoScreen() {
   const handleDecrement = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
   const handleAddToCart = () => {
-    console.log('🛒 Agregar al carrito:', {
-      product: PRODUCT.name,
-      quantity,
-      extras: extras.filter((e) => e.selected).map((e) => e.name),
-      instructions: instructions.trim() || 'Ninguna',
-      total: totalPrice,
-    });
-    // TODO: useCartStore.getState().addItem(...)
-    
-    // ✅ NAVEGAR AL CARRITO
-    navigation.navigate('Carrito');
+  // ✅ 1. Calcular costo real de los extras seleccionados
+  const extrasTotal = extras
+    .filter((e) => e.selected)
+    .reduce((sum, e) => sum + e.price, 0);
+  
+  // ✅ 2. Precio unitario FINAL (base + extras)
+  const unitPrice = PRODUCT.basePrice + extrasTotal;
+  
+  // ✅ 3. Payload completo para el carrito
+  const cartItem = {
+    productId: PRODUCT.id,
+    name: PRODUCT.name,
+    price: unitPrice, // ✅ Se guarda el precio final por unidad
+    quantity,
+    customization: instructions.trim() || undefined,
+    extras: extras.filter((e) => e.selected).map((e) => e.name),
+    image: PRODUCT.image,
   };
+
+  // ✅ 4. Agregar al store global
+  addItem(cartItem);
+  console.log('🛒 Agregado al carrito (precio unitario real):', cartItem);
+
+  // ✅ 5. Alert de decisión (Seguir comprando / Ir al carrito)
+  Alert.alert(
+    '✅ Agregado al carrito',
+    `${PRODUCT.name} x${quantity} añadido a $${unitPrice.toFixed(2)} c/u`,
+    [
+      { text: 'Seguir comprando', style: 'cancel', onPress: () => navigation.goBack() },
+      { text: 'Ir al carrito', onPress: () => navigation.navigate('Carrito') },
+    ],
+    { cancelable: true }
+  );
+};
 
   const handleGoBack = () => {
     navigation.goBack();
